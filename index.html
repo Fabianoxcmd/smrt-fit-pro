@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>SMRT FIT PRO</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111827;color:#f3f4f6;padding:16px;padding-bottom:140px}
+h1{font-size:22px;margin:0 0 12px}.card{background:#1f2937;border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}input{background:#111827;border:1px solid #374151;color:#fff;border-radius:8px;padding:10px;font-size:16px;width:100%}
+.small{width:76px}button{background:#10b981;border:0;color:#fff;border-radius:10px;padding:10px 14px;font-size:16px}
+button.g{background:#374151}button.r{background:#ef4444}
+.sets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.set{width:48px;height:48px;border-radius:50%;background:#374151;font-size:16px}.set.done{background:#10b981}
+.name{font-weight:700;font-size:18px}.meta{color:#9ca3af;font-size:14px}
+#timer{position:fixed;left:0;right:0;bottom:0;background:#0b1220;padding:14px;text-align:center;border-top:1px solid #374151}
+#time{font-size:44px;font-weight:800}
+#menu{display:none;background:#111827;border:1px solid #374151;border-radius:10px;margin-top:6px;max-height:280px;overflow:auto;padding:8px}
+.cat{color:#10b981;font-weight:700;font-size:13px;margin:8px 0 4px;text-transform:uppercase}
+.opt{background:#374151;border-radius:16px;padding:8px 12px;font-size:15px;margin:3px 4px 3px 0}
+</style></head><body>
+<h1>💪 SMRT FIT PRO</h1>
+<div class="card"><div class="name" style="margin-bottom:8px">Novo exercício</div>
+<input id="n" placeholder="Nome (ex: Supino)" autocomplete="off" onfocus="menu()" oninput="menu()"><div id="menu"></div><div class="row" style="margin-top:8px">
+<input id="s" class="small" type="number" placeholder="Séries" min="1"><input id="r" class="small" type="number" placeholder="Reps" min="1"><input id="d" class="small" type="number" placeholder="Desc. (s)" min="5">
+<button onclick="add()">Adicionar</button></div></div>
+<div id="list"></div>
+<button class="g" onclick="reset()">Zerar séries</button>
+<div id="timer"><div class="meta" id="lbl">Descanso</div><div id="time">00:00</div>
+<div class="row" style="justify-content:center"><button class="g" onclick="addT(15)">+15s</button><button class="r" onclick="stop()">Parar</button></div></div>
+<script>
+const CATS={"Peito":["Supino reto","Supino inclinado","Crucifixo","Flexão de braço","Crossover"],"Costas":["Puxada frontal","Remada curvada","Remada baixa","Barra fixa","Levantamento terra"],"Pernas":["Agachamento","Leg press","Cadeira extensora","Mesa flexora","Afundo","Panturrilha"],"Ombros":["Desenvolvimento","Elevação lateral","Elevação frontal","Encolhimento"],"Bíceps":["Rosca direta","Rosca alternada","Rosca martelo"],"Tríceps":["Tríceps testa","Tríceps corda","Mergulho","Tríceps francês"],"Abdômen":["Abdominal","Prancha","Elevação de pernas"],"Cardio":["Corrida","Bicicleta","Pular corda","Burpee"]};
+function menu(){const q=document.getElementById('n').value.toLowerCase(),m=document.getElementById('menu');let o='';
+for(const c in CATS){const l=CATS[c].filter(x=>x.toLowerCase().includes(q)||c.toLowerCase().includes(q));if(l.length)o+='<div class="cat">'+c+'</div>'+l.map(x=>'<button class="opt" onclick="pick(\''+x+'\')">'+x+'</button>').join('')}
+m.innerHTML=o||'<div class="meta">Nenhuma sugestão. Digite o seu próprio exercício.</div>';m.style.display='block'}
+function pick(x){document.getElementById('n').value=x;document.getElementById('menu').style.display='none';document.getElementById('s').focus()}
+document.addEventListener('click',e=>{if(!e.target.closest('#n,#menu'))document.getElementById('menu').style.display='none'});
+const v=i=>document.getElementById(i).value.trim();
+function load(){try{return JSON.parse(localStorage.getItem('ex')||'[]')}catch(e){return []}}
+let ex=load(),left=0,iv=null;
+const save=()=>{try{localStorage.setItem('ex',JSON.stringify(ex))}catch(e){}};
+function add(){const n=v('n'),s=+v('s'),r=+v('r'),d=+v('d')||60;if(!n||!s||!r){document.getElementById('n').focus();return};
+ex.push({n,s,r,d,done:0});['n','s','r','d'].forEach(i=>document.getElementById(i).value='');save();draw()}
+function tap(i,k){const e=ex[i];e.done=(e.done===k+1)?k:k+1;if(e.done===k+1)start(e.d,e.n);save();draw()}
+function del(i){if(confirm('Remover?')){ex.splice(i,1);save();draw()}}
+function reset(){ex.forEach(e=>e.done=0);save();draw();stop()}
+function draw(){document.getElementById('list').innerHTML=ex.map((e,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div><div class="name">${e.n.replace(/</g,'&lt;')}</div><div class="meta">${e.s} x ${e.r} reps · descanso ${e.d}s</div></div><button class="g" onclick="del(${i})">🗑</button></div>
+<div class="sets">${Array.from({length:e.s},(_,k)=>`<button class="set ${k<e.done?'done':''}" onclick="tap(${i},${k})">${k+1}</button>`).join('')}</div></div>`).join('')}
+function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function start(sec,name){clearInterval(iv);left=sec;document.getElementById('lbl').textContent='Descanso · '+name;show();
+iv=setInterval(()=>{left--;show();if(left<=0){stop();beep();navigator.vibrate&&navigator.vibrate([300,150,300]);document.getElementById('lbl').textContent='Descanso acabou! Próxima série 💥'}},1000)}
+function addT(s){if(iv){left+=s;show()}}
+function stop(){clearInterval(iv);iv=null;left=0;show()}
+function show(){document.getElementById('time').textContent=fmt(Math.max(left,0))}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.6)}catch(e){}}
+draw();if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
